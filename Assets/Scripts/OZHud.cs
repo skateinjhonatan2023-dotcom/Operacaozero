@@ -69,9 +69,12 @@ public sealed class OZHud:MonoBehaviour {
   if(!fireSeen){fireFinger=-1;game.Trigger=false;}
   if(!Application.isMobilePlatform && Input.GetMouseButtonDown(0))game.PointerOverHud=Activate(GuiPoint(Input.mousePosition));
  }
+ Rect PowerKey(bool main)=>R(main ? .72f : .84f,.40f,.115f,.085f);
  bool Activate(Vector2 p){
   if(Hit(Map,p)){expanded=!expanded;return true;}
   if(expanded){expanded=false;return true;}
+  if(Hit(PowerKey(true),p)){game.MainPower=true;return true;}
+  if(Hit(PowerKey(false),p)){game.SidePower=true;return true;}
   if(InCircle(Aim,p)){game.Aim=!game.Aim;return true;}
   if(InCircle(Jump,p)){game.Jump=true;return true;}
   if(InCircle(Slide,p)){game.Slide=true;return true;}
@@ -109,7 +112,7 @@ public sealed class OZHud:MonoBehaviour {
  void OnGUI(){
   if(!game)return;if(nativeLobby&&!game.Playing)return;
   GUI.skin.label.fontSize=Mathf.Clamp(Screen.height/35,14,36);GUI.skin.button.fontSize=Mathf.Clamp(Screen.height/40,13,30);
-  if(!game.Player){GUI.Label(R(.1f,.1f,.8f,.15f),game.Result);return;}if(!game.Playing){GUI.Box(R(.02f,.04f,.34f,.9f),"OPERATION ZERO");GUI.Label(R(.04f,.12f,.28f,.07f),"Nível "+(1+game.XP/500)+"   XP "+game.XP);if(game.Result!=""){GUI.Label(R(.04f,.24f,.28f,.1f),game.Result);if(B(.04f,.4f,.28f,.10f,"VOLTAR AO LOBBY"))game.Back();return;}if(B(.04f,.24f,.28f,.10f,"BATTLE ROYALE • BOTS"))game.Begin(OZGame.Mode.BattleRoyale);if(B(.04f,.36f,.28f,.10f,"COMBATE • BOTS"))game.Begin(OZGame.Mode.Combate);if(B(.04f,.48f,.28f,.10f,"TREINAMENTO"))game.Begin(OZGame.Mode.Treino);if(B(.04f,.62f,.28f,.08f,"CONFIGURAÇÕES"))panel=panel==1?0:1;if(B(.04f,.72f,.28f,.08f,"CONTA E RANKING"))panel=panel==2?0:2;
+  if(!game.Player){GUI.Label(R(.1f,.1f,.8f,.15f),game.Result);return;}if(!game.Playing){GUI.Box(R(.02f,.04f,.34f,.9f),"SUPER HERO ROYALE");GUI.Label(R(.04f,.12f,.28f,.07f),"Nível "+(1+game.XP/500)+"   XP "+game.XP);if(game.Result!=""){GUI.Label(R(.04f,.24f,.28f,.1f),game.Result);if(B(.04f,.4f,.28f,.10f,"VOLTAR AO LOBBY"))game.Back();return;}if(B(.04f,.24f,.28f,.10f,"BATTLE ROYALE • BOTS"))game.Begin(OZGame.Mode.BattleRoyale);if(B(.04f,.36f,.28f,.10f,"COMBATE • BOTS"))game.Begin(OZGame.Mode.Combate);if(B(.04f,.48f,.28f,.10f,"TREINAMENTO"))game.Begin(OZGame.Mode.Treino);if(B(.04f,.62f,.28f,.08f,"CONFIGURAÇÕES"))panel=panel==1?0:1;if(B(.04f,.72f,.28f,.08f,"CONTA E RANKING"))panel=panel==2?0:2;
  if(panel==1){GUI.Box(R(.62f,.08f,.36f,.8f),"GRÁFICOS");GUI.Label(R(.65f,.17f,.3f,.08f),"Sensibilidade");game.Sensitivity=GUI.HorizontalSlider(R(.65f,.25f,.3f,.06f),game.Sensitivity,.2f,3);for(int i=0;i<4;i++)if(B(.65f,.34f+i*.11f,.3f,.085f,new[]{"Leve","Média","Alta","Ultra"}[i]))game.SetQuality(i);if(B(.65f,.79f,.14f,.07f,"30 FPS"))game.SetFrameRate(30);if(B(.81f,.79f,.14f,.07f,"60 FPS"))game.SetFrameRate(60);if(B(.65f,.86f,.3f,.07f,"Salvar")){PlayerPrefs.SetFloat("OZ_SENS",game.Sensitivity);PlayerPrefs.Save();panel=0;}}
  if(panel==2){GUI.Box(R(.60f,.08f,.38f,.85f),"SERVIDOR EXPERIMENTAL");GUI.Label(R(.62f,.14f,.34f,.06f),"Endereço HTTPS");server=GUI.TextField(R(.62f,.20f,.34f,.07f),server);user=GUI.TextField(R(.62f,.29f,.34f,.07f),user);password=GUI.PasswordField(R(.62f,.38f,.34f,.07f),password,'*');if(B(.62f,.47f,.16f,.08f,"Entrar"))account.Auth(server,user,password,false);if(B(.80f,.47f,.16f,.08f,"Cadastrar"))account.Auth(server,user,password,true);if(B(.62f,.57f,.34f,.08f,"Ranking do servidor"))account.Rank(server);GUI.Label(R(.62f,.66f,.34f,.24f),string.IsNullOrEmpty(account.Ranking)?account.Status:account.Ranking);}return;}
   DrawGameplay();
@@ -146,17 +149,24 @@ public sealed class OZHud:MonoBehaviour {
    Text(R(x-.022f,.029f,.044f,.03f),tick,deg%45==0?23:18);
   }
   var needle=C(.5f,.018f,.018f);var compassMatrix=GUI.matrix;GUIUtility.RotateAroundPivot(180,needle.center);Draw(Icon("triangle"),needle,Color.white);GUI.matrix=compassMatrix;
-  if(game.mode==OZGame.Mode.BattleRoyale){Fill(R(.32f,.075f,.36f,.048f),new Color(.52f,.09f,.06f,.78f));Text(R(.32f,.075f,.36f,.048f),game.Deploying?"POUSO • DIRECIONE A QUEDA":game.ZoneSeconds>0?$"ZONA FECHA EM {Mathf.CeilToInt(game.ZoneSeconds)}s":"ZONA SEGURA DIMINUINDO",20);}
+  if(game.mode==OZGame.Mode.BattleRoyale){Fill(R(.32f,.075f,.36f,.048f),new Color(.52f,.09f,.06f,.78f));Text(R(.32f,.075f,.36f,.048f),game.Deploying?"POUSO • DIRECIONE A QUEDA":game.ZoneSeconds>0?$"RESSACA EM {Mathf.CeilToInt(game.ZoneSeconds)}s":"A RESSACA ESTÁ SUBINDO",20);}
   var header=new Rect(Map.x,Map.y-Screen.safeArea.height*.074f,Screen.safeArea.height*.51f,Screen.safeArea.height*.063f);
   Fill(header,black);
-  Text(header,"  OPERATION ZERO",32,TextAnchor.MiddleLeft);
-  Text(header,"V0.7  ",29,TextAnchor.MiddleRight,gold);
+  Text(header,"  MARAI",32,TextAnchor.MiddleLeft);
+  Text(header, "RÁDIO FM  ",29,TextAnchor.MiddleRight,gold);
   DrawMap(Map,pp,false);
   var modeStrip=R(.012f,.948f,.17f,.045f);
   Fill(modeStrip,black);
   Text(modeStrip,"Gráficos  "+Presets[Mathf.Clamp(PlayerPrefs.GetInt("OZ_QUALITY",0),0,3)],17);
 
   if(game.mode==OZGame.Mode.Treino){Fill(R(.02f,.34f,.15f,.065f),black);Text(R(.02f,.34f,.15f,.065f),"VOLTAR",20);}
+  if(game.Powers){
+   var kit=MaraiRules.Heroes[game.Powers.Hero];
+   var main=PowerKey(true);var side=PowerKey(false);
+   Fill(main,new Color(.06f,.15f,.22f,.86f));Fill(side,new Color(.06f,.15f,.22f,.86f));
+   Fill(new Rect(main.x,main.yMax-4,main.width*game.Powers.Charge/100,4),kit.Color);
+   Text(main,"Q • "+kit.Primary,16);Text(side,game.Powers.Cooldown>0?$"{game.Powers.Cooldown:0}s":"X • "+kit.Secondary,16);
+  }
   Control(Bag,"bag");Control(Heal,"heal");Text(R(.045f,.64f,.028f,.036f),game.Medkits.ToString(),18);
   Control(Run,"run",game.Sprint);
   Draw(disc,Stick,new Color(.04f,.06f,.07f,.32f));Draw(ring,Stick,new Color(1,1,1,.48f));
@@ -220,6 +230,19 @@ public sealed class OZHud:MonoBehaviour {
    float dx=game.Zone/chart.size.x/width*r.width,dy=game.Zone/chart.size.y/height*r.height;
    Draw(ring,new Rect(center.x-dx,center.y-dy,dx*2,dy*2),Color.white);
   }
+  foreach(var ally in game.Contestants)if(ally && ally!=game.Player && !ally.Dead && ally.team==0){
+   Vector2 v=Project(chart.Coordinates(ally.transform.position));Fill(new Rect(v.x-3,v.y-3,6,6),Color.cyan);}
+  if(game.Powers && game.Powers.Scanning)foreach(var supply in game.Supplies){if(!supply)continue;
+   var v=Project(chart.Coordinates(supply.transform.position));Fill(new Rect(v.x-2,v.y-2,4,4),Color.yellow);}
+  if(game.Festival!=null && !game.Festival.Complete){
+   var stop=Project(chart.Coordinates(game.Festival.NextPoint));
+   Draw(ring,new Rect(stop.x-6,stop.y-6,12,12),Color.yellow);
+  }
+  if(large && chart.regions!=null && chart.districts!=null)
+   for(int i=0;i<Mathf.Min(chart.regions.Length,chart.districts.Length);i++){
+    var pos=Project(chart.Coordinates(chart.regions[i]));
+    var tag=new Rect(pos.x-57,pos.y-7,114,14);Fill(tag,new Color(0,0,0,.65f));Text(tag,chart.districts[i],13);
+   }
   Vector2 point=Project(uv);
   float size=Screen.safeArea.height*(large ? .031f : .025f);
   var matrix=GUI.matrix;
@@ -228,7 +251,7 @@ public sealed class OZHud:MonoBehaviour {
   GUI.matrix=matrix;
   GUI.EndGroup();
   var footer=new Rect(r.x,r.yMax-r.height*.18f,r.width,r.height*.18f);
-  Fill(footer,new Color(0,0,0,.59f));Text(footer,"Ilha Zero",large?23:19);
+  Fill(footer,new Color(0,0,0,.59f));Text(footer,large && game.Festival!=null ? game.Festival.Title+"  •  carimbos "+game.Festival.Visited+"/3" : "Marai",large?23:19);
  }
  Texture2D Icon(string key) => icons.TryGetValue(key,out var texture) ? texture : null;
 }

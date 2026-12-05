@@ -108,7 +108,9 @@ internal static class OZFieldOperator
     {
         string path="Assets/Content/Generated/"+name+".mat";
         var m=AssetDatabase.LoadAssetAtPath<Material>(path);
-        if(!m){m=new Material(Shader.Find("Universal Render Pipeline/Lit"));AssetDatabase.CreateAsset(m,path);}
+        var ink=Shader.Find("Marai/Quadrinhos");
+        if(!ink)throw new InvalidOperationException("Shader dos heróis ausente.");
+        if(!m){m=new Material(ink);AssetDatabase.CreateAsset(m,path);}else m.shader=ink;
         foreach(string id in new[]{"FieldColor","FieldNormal","FieldMask"})
             OZContent.ConfigureTexture(Folder+id+".png",1024,id=="FieldNormal" ? TextureImporterType.NormalMap : TextureImporterType.Default,id=="FieldMask");
         m.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"FieldColor.png"));

@@ -39,6 +39,7 @@ internal static class OZFieldCapture
                 File.WriteAllText("Assets/StreamingAssets/OZ09-Teste.txt",
                     "Pose idle, menor altura real da malha da bota sobre o piso (m): "+gap.ToString("F4",CultureInfo.InvariantCulture));
                 if(!graphics)return;
+                MaraiCostume.Fit(actor.transform,rig.spine,0,game.effectsMaterial);
                 var cam=cameraObject.AddComponent<Camera>();cam.CopyFrom(game.view);cam.enabled=false;
                 cam.transform.position=actor.transform.position+new Vector3(-2.05f,1.37f,3.45f);
                 cam.transform.LookAt(actor.transform.position+Vector3.up*.97f);

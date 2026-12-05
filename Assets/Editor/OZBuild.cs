@@ -58,7 +58,7 @@ public static class OZBuild
         if (!EditorSceneManager.SaveScene(scene, Scene))
             throw new IOException("Falha ao salvar cena.");
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
-        PlayerSettings.productName = "Operation Zero";
+        PlayerSettings.productName = "Super Hero Royale: Marai";
         PlayerSettings.companyName = "Operation Zero Studio";
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         AssetDatabase.SaveAssets();
@@ -178,6 +178,7 @@ public static class OZBuild
             throw new InvalidOperationException("Operador ou arma sem geometria importada.");
         OZFieldChecks.Validate(game.soldier);
         OZFieldCapture.TryCapture(game);
+        MaraiChecks.Validate(game);
         var stage = lobby.stage;
         if (!stage.operatorRoot || !stage.cameraView || !stage.rifle ||
             !stage.animator.avatar || !stage.animator.avatar.isValid || stage.idle.legacy || stage.idle.length <= 0 ||
@@ -197,8 +198,8 @@ public static class OZBuild
         Prepare();
         ValidateSavedScene();
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.operationzero.game");
-        PlayerSettings.bundleVersion = "0.9";
-        PlayerSettings.Android.bundleVersionCode = 10;
+        PlayerSettings.bundleVersion = "0.10";
+        PlayerSettings.Android.bundleVersionCode = 11;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);

@@ -3,6 +3,7 @@ using UnityEngine.Playables;
 using UnityEngine.Animations;
 public sealed class OZActor : MonoBehaviour {
  public AnimationClip idle,walk,run,aim,fire,death,crouch,crouchWalk,airborne,reload,hit;
+ public int team; public MaraiPowers powers;
  public float hp=100,armor=50; public bool Dead=>hp<=0;
  public float Helmet { get; private set; }
  public void EquipHelmet() => Helmet = 40;

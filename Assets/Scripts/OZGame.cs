@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Rendering.Universal;
-public sealed class OZGame : MonoBehaviour {
+public sealed partial class OZGame : MonoBehaviour {
  public Material effectsMaterial;
  public OZActor soldier; public GameObject rifle; public AudioClip shotSound; public Transform[] spawns; public Camera view;
  public enum Mode { BattleRoyale, Combate, Treino } public Mode mode;
@@ -12,7 +12,7 @@ public sealed class OZGame : MonoBehaviour {
  readonly RaycastHit[] cameraHits = new RaycastHit[32];
  readonly Collider[] headHits = new Collider[24];
  Vector3 slideDirection;
- SkinnedMeshRenderer[] playerBody;
+ Renderer[] playerBody;
  UnityEngine.Rendering.ShadowCastingMode[] bodyShadowModes;
  bool bodyHidden; public bool Aim, Sprint, Crouch; public Vector2 Move,Look; public bool Trigger,Jump,Reload,Slide; public bool FPS;
  public bool PointerOverHud;
@@ -60,7 +60,8 @@ public sealed class OZGame : MonoBehaviour {
  public int Weapon { get; private set; } public int Ammo=>ammo[Weapon]; public int Reserve=>reserve[Weapon]; public string WeaponName=>names[Weapon]; public int XP=>PlayerPrefs.GetInt("OZ_XP",0);
  readonly string[] names={"Rifle","SMG","Sniper","Pistola","Escopeta"};readonly int[] capacity={30,24,5,12,6},damage={34,24,95,30,60};readonly float[] rate={.13f,.08f,.85f,.24f,.72f},reach={100,65,220,45,28}; readonly int[] ammo={30,24,5,12,6},reserve={120,144,25,72,30};
  float yaw,pitch=8,vy,nextShot,reloadUntil,slideUntil,startTime; int reloadWeapon; CharacterController cc; AudioSource audioSource; bool finished;
- void Start(){if(!view)view=Camera.main;SetFrameRate(PlayerPrefs.GetInt("OZ_FPS",30));SetQuality(PlayerPrefs.GetInt("OZ_QUALITY",0));Sensitivity=PlayerPrefs.GetFloat("OZ_SENS",1);AdsSensitivity=Mathf.Clamp(PlayerPrefs.GetFloat("OZ_ADS_SENS",.65f),.2f,3f);audioSource=gameObject.AddComponent<AudioSource>();shotEffects=gameObject.AddComponent<OZShotEffects>();shotEffects.Initialize(effectsMaterial);if(!soldier||!rifle||!shotSound||!view||spawns==null||spawns.Length<8){Result="Conteúdo gráfico obrigatório ausente";enabled=false;return;} var terrain=Terrain.activeTerrain;if(terrain)MapRadius=Mathf.Min(terrain.terrainData.size.x,terrain.terrainData.size.z)*.5f;Zone=MapRadius*.9f;doors=FindObjectsByType<OZDoor>(FindObjectsSortMode.None);vehicles=FindObjectsByType<OZVehicle>(FindObjectsSortMode.None);CameraFov=Mathf.Clamp(PlayerPrefs.GetFloat("OZ_FOV",65),55,85);CameraSmooth=Mathf.Clamp(PlayerPrefs.GetFloat("OZ_CAM_SMOOTH",18),6,30);Gyro=SystemInfo.supportsGyroscope&&PlayerPrefs.GetInt("OZ_GYRO",0)==1;if(Gyro)Input.gyro.enabled=true;BotDifficulty=Mathf.Clamp(PlayerPrefs.GetInt("OZ_BOT_DIFFICULTY",1),0,2);AutoSprint=PlayerPrefs.GetInt("OZ_AUTO_SPRINT",0)==1;Player=Spawn(spawns[0].position);if(Player.TryGetComponent<OZFieldRig>(out var fieldRig))fieldRig.adjustFootContacts=true;cc=Player.GetComponent<CharacterController>();playerBody=Player.GetComponentsInChildren<SkinnedMeshRenderer>(true);bodyShadowModes=new UnityEngine.Rendering.ShadowCastingMode[playerBody.Length];for(int i=0;i<playerBody.Length;i++)bodyShadowModes[i]=playerBody[i].shadowCastingMode;Player.Pose(0,false);UpdateCamera(true);}
+ void Start(){if(!view)view=Camera.main;SetFrameRate(PlayerPrefs.GetInt("OZ_FPS",30));SetQuality(PlayerPrefs.GetInt("OZ_QUALITY",0));Sensitivity=PlayerPrefs.GetFloat("OZ_SENS",1);AdsSensitivity=Mathf.Clamp(PlayerPrefs.GetFloat("OZ_ADS_SENS",.65f),.2f,3f);audioSource=gameObject.AddComponent<AudioSource>();shotEffects=gameObject.AddComponent<OZShotEffects>();shotEffects.Initialize(effectsMaterial);if(!soldier||!rifle||!shotSound||!view||spawns==null||spawns.Length<8){Result="Conteúdo gráfico obrigatório ausente";enabled=false;return;} var terrain=Terrain.activeTerrain;if(terrain)MapRadius=Mathf.Min(terrain.terrainData.size.x,terrain.terrainData.size.z)*.5f;Zone=MapRadius*.9f;doors=FindObjectsByType<OZDoor>(FindObjectsSortMode.None);vehicles=FindObjectsByType<OZVehicle>(FindObjectsSortMode.None);CameraFov=Mathf.Clamp(PlayerPrefs.GetFloat("OZ_FOV",65),55,85);CameraSmooth=Mathf.Clamp(PlayerPrefs.GetFloat("OZ_CAM_SMOOTH",18),6,30);Gyro=SystemInfo.supportsGyroscope&&PlayerPrefs.GetInt("OZ_GYRO",0)==1;if(Gyro)Input.gyro.enabled=true;BotDifficulty=Mathf.Clamp(PlayerPrefs.GetInt("OZ_BOT_DIFFICULTY",1),0,2);AutoSprint=PlayerPrefs.GetInt("OZ_AUTO_SPRINT",0)==1;PreparePlayer();}
+ public void PreparePlayer(){if(Player)return;Player=Spawn(spawns[0].position);AddContestant(Player,MaraiRules.HeroIndex,0);if(Player.TryGetComponent<OZFieldRig>(out var fieldRig))fieldRig.adjustFootContacts=true;cc=Player.GetComponent<CharacterController>();playerBody=System.Array.FindAll(Player.GetComponentsInChildren<Renderer>(true),r=>r is SkinnedMeshRenderer || r.name=="Insígnia de Marai");bodyShadowModes=new UnityEngine.Rendering.ShadowCastingMode[playerBody.Length];for(int i=0;i<playerBody.Length;i++)bodyShadowModes[i]=playerBody[i].shadowCastingMode;Player.Pose(0,false);UpdateCamera(true);}
  public static bool GroundHeight(Vector3 p,out float y){var t=Terrain.activeTerrain;y=0;if(!t)return false;var o=t.transform.position;var s=t.terrainData.size;float u=(p.x-o.x)/s.x,v=(p.z-o.z)/s.z;if(u<0||u>1||v<0||v>1)return false;y=o.y+t.terrainData.GetInterpolatedHeight(u,v);return true;}
  public static bool RecoverGround(CharacterController c){if(!c||!c.enabled||!GroundHeight(c.transform.position,out float y)||c.transform.position.y>=y-.18f)return false;var p=c.transform.position;c.enabled=false;p.y=y+.08f;c.transform.position=p;c.enabled=true;return true;}
  static Vector3 GroundSpawn(Vector3 requested)
@@ -99,7 +100,7 @@ public sealed class OZGame : MonoBehaviour {
   ctrl.Move(Vector3.down*.30f);
   return ctrl;
  }
- public void Begin(Mode m){if(Playing||finished||!Player)return;mode=m;Playing=true;startTime=Time.time;protectedUntil=startTime+8;ZoneSeconds=MapRadius>200?55:25;nextDrop=startTime+80;int count=Mathf.Min(spawns.Length-1,m==Mode.BattleRoyale?19:4);for(int i=0;i<count;i++){int index=m==Mode.BattleRoyale?1+i*(spawns.Length-1)/count:i+1;Vector3 p=spawns[index].position;if(m!=Mode.BattleRoyale&&Vector3.Distance(p,spawns[0].position)>130){p=spawns[0].position+Quaternion.Euler(0,i*90,0)*Vector3.forward*35;}var a=Spawn(p);a.gameObject.AddComponent<OZBot>().Init(this,a);bots.Add(a);}
+ public void Begin(Mode m){if(Playing||finished||!Player)return;mode=m;Playing=true;startTime=Time.time;protectedUntil=startTime+8;ZoneSeconds=MaraiRules.RemainingPause(0);nextDrop=startTime+80;if(m==Mode.BattleRoyale)Festival=new MaraiFestival(System.DateTime.UtcNow.Month);PopulateMarai(m);
  SpawnLoot();
  if (mode==Mode.BattleRoyale) {
   Vector3 drop = spawns[0].position + Vector3.up * 24;
@@ -125,12 +126,19 @@ public sealed class OZGame : MonoBehaviour {
    return;
   }
   if (Player.Dead) {
-   Finish(false);
-   return;
+   if(mode==Mode.BattleRoyale && formationSize>1){
+    var ally=bots.Find(b=>b && !b.Dead && b.team==0);
+    if(ally){var pos=ally.transform.position;view.transform.position=pos+new Vector3(0,3,-5);
+     view.transform.LookAt(pos+Vector3.up);UpdateZone(Time.deltaTime);if(TeamHasWinner())Finish(true);return;}
+   }
+   Finish(false);return;
   }
   if (activeQuality && graphicsBudget.Sample(Time.unscaledDeltaTime, Application.targetFrameRate))
    activeQuality.renderScale = graphicsBudget.Scale;
   float dt=Time.deltaTime;
+  if(MainPower||Input.GetKeyDown(KeyCode.Q))Powers.Cast(true);
+  if(SidePower||Input.GetKeyDown(KeyCode.X))Powers.Cast(false);
+  MainPower=SidePower=false;
   if(Driving)Drive(dt);else {if(RecoverGround(cc))vy=0;MovePlayer(dt);if(RecoverGround(cc))vy=0;}
   if (Player.transform.position.y < -30) Player.Damage(100,bypassEquipment:true);
   if (Player.Dead) {
@@ -142,9 +150,9 @@ public sealed class OZGame : MonoBehaviour {
   UpdateInteraction();
   if(!Driving)UpdateWeapons();
   else {Trigger=false;Reload=false;GrenadeRequested=false;shotHeld=false;}
-  if (mode==Mode.BattleRoyale && !Deploying) UpdateZone(dt);
-  if (Player.Dead) Finish(false);
-  else if (mode!=Mode.Treino && bots.TrueForAll(bot=>!bot||bot.Dead)) Finish(true);
+  if (mode==Mode.BattleRoyale && !Deploying){UpdateZone(dt);if(!Player.Dead)Festival.Visit(Player.transform.position);}
+  if (Player.Dead && !(mode==Mode.BattleRoyale && bots.Exists(b=>b && !b.Dead && b.team==0))) Finish(false);
+  else if (mode!=Mode.Treino && TeamHasWinner()) Finish(true);
  }
 
  Vector3 planarVelocity;
@@ -185,6 +193,9 @@ public sealed class OZGame : MonoBehaviour {
   bool grounded=!Deploying && vy<=0 && (cc.isGrounded || (Player.HasFloor && surfaceFound && surface.distance<=.23f));
   bool jump=Jump || Input.GetKeyDown(KeyCode.Space);
   Jump=false;
+  if(Powers.Stuck)speed=0;
+  if(Powers.Flying)speed=8;
+  if(Powers.Surfing){speed=12;desired=heading*Vector3.forward;}
   Vector3 requested=desired*speed;
   planarVelocity=sliding ? slideDirection*Mathf.Lerp(2.1f,6.6f,(slideUntil-Time.time)/.55f)
                          : OZGroundMotion.Accelerate(planarVelocity,requested,grounded,dt);
@@ -198,6 +209,9 @@ public sealed class OZGame : MonoBehaviour {
   // Maintain support across short descending steps without pulling a real jump back down.
   if(grounded && surfaceFound && vy<0 && surface.distance>.14f)
    surfaceVelocity.y-=Mathf.Min(.09f,surface.distance-.14f)/Mathf.Max(.001f,dt);
+  if(!Deploying && GroundHeight(Player.transform.position,out var seabed) && seabed<-.4f && Player.transform.position.y<.25f)
+   vy=Mathf.Clamp((.1f-Player.transform.position.y)*6,-1,3.5f);
+  if(Powers.Flying){float ceiling=GroundHeight(Player.transform.position,out float baseY)?baseY+11:Player.transform.position.y+1;vy=Mathf.Clamp(ceiling-Player.transform.position.y,-1,3.8f);}
   var collision=cc.Move((surfaceVelocity+Vector3.up*vy)*dt);
   if (sliding && (collision&CollisionFlags.Sides)!=0) slideUntil=0;
   if (vy>0 && (collision&CollisionFlags.Above)!=0) vy=0;
@@ -247,9 +261,8 @@ public sealed class OZGame : MonoBehaviour {
 
  void UpdateZone(float dt) {
   float elapsed=Time.time-startTime;
-  float initial=MapRadius*.9f,grace=MapRadius>200?55:25;
-  ZoneSeconds=Mathf.Max(0,grace-elapsed);
-  Zone=Mathf.Max(12,initial-Mathf.Max(0,elapsed-grace)*(initial-12)/(MapRadius>200?480f:150f));
+  ZoneSeconds=elapsed<1200?MaraiRules.RemainingPause(elapsed):0;
+  Zone=MapRadius*.9f*MaraiRules.RadiusFraction(elapsed);
   if(Time.time>=nextDrop){nextDrop=Time.time+100;SpawnAirdrop();}
   if (Time.time>=nextZoneDraw) {
    zoneVisual.SetRadius(Zone);
@@ -282,13 +295,13 @@ public sealed class OZGame : MonoBehaviour {
   if(!driving)return;
   Vector3 exit=driving.transform.position+driving.transform.right*3;
   if(!Physics.Raycast(exit+Vector3.up*4,Vector3.down,out var ground,9,~0,QueryTriggerInteraction.Ignore))return;
-  exit=ground.point+Vector3.up*.15f;
+  exit=ground.point+Vector3.up*.15f;if(driving.Watercraft)exit.y=Mathf.Max(.15f,exit.y);
   if(Physics.CheckCapsule(exit+Vector3.up*.36f,exit+Vector3.up*1.44f,.30f,~0,QueryTriggerInteraction.Ignore))return;
   driving.EndDrive();driving=null;Player.transform.position=exit;cc.enabled=true;SetFirstPersonBody(FPS);
  }
  public void GrenadeBlast(Vector3 center){
   if(!Playing)return;
-  foreach(var bot in bots){if(!bot||bot.Dead)continue;float d=Vector3.Distance(center,bot.transform.position);if(d<7&&bot.Damage(90*(1-d/7f)))Kills++;}
+  foreach(var bot in bots){if(!bot||bot.Dead)continue;float d=Vector3.Distance(center,bot.transform.position);if(d<7)Strike(Player,bot,90*(1-d/7f));}
   if(Player&&!Player.Dead){float d=Vector3.Distance(center,Player.transform.position);if(d<7)Player.Damage(65*(1-d/7f));}
  }
  public void BotHit(float amount,Vector3 source){if(!Playing||!Player||Player.Dead||Time.time<protectedUntil)return;DamageSource=source;DamageUntil=Time.time+1.2f;Player.Damage(amount);}
@@ -348,7 +361,7 @@ public sealed class OZGame : MonoBehaviour {
  void Shoot() {
   ammo[Weapon]--;
   nextShot=Time.time+rate[Weapon];
-  Player.Fire();
+  Player.Fire();Powers.BreakCloak();
   audioSource.PlayOneShot(shotSound,.65f);
 
   Vector2 spread=Random.insideUnitCircle*(Weapon==4 ? .035f : Aim ? .0025f : .009f);
@@ -363,11 +376,11 @@ public sealed class OZGame : MonoBehaviour {
    if (NearestHit(shotRay,distance,out var hit)) {
     target=hit.point;
     var actor=hit.collider.GetComponentInParent<OZActor>();
-    if (actor) {
+    if (Enemies(Player,actor)) {
      var body=actor.GetComponent<CharacterController>();
      bool headshot=hit.point.y-actor.transform.position.y>body.height*.81f;
      HitUntil=Time.time+.18f;
-     if (actor.Damage(damage[Weapon]*(headshot?1.45f:1f),headshot)) Kills++;
+     Strike(Player,actor,damage[Weapon]*(headshot?1.45f:1f),headshot);
     }
    } else target=shotRay.GetPoint(distance);
    shotEffects.Show(origin,target);
@@ -391,7 +404,7 @@ public sealed class OZGame : MonoBehaviour {
    Vector3 point = spawns[i].position + spawns[i].right * 2;
    if (!Physics.Raycast(point + Vector3.up * 3, Vector3.down, out var floor, 8, ~0, QueryTriggerInteraction.Ignore))
     continue;
-   loot.Add(OZLoot.Create((OZLoot.Kind)(i % 4), floor.point,effectsMaterial));
+   loot.Add(OZLoot.Create((OZLoot.Kind)(i % 6), floor.point,effectsMaterial));
   }
   // Populate interiors, not just the spawn rings. Limit to 48 extra pickups on mobile.
   int extra=0;
@@ -399,9 +412,9 @@ public sealed class OZGame : MonoBehaviour {
   if(chart && chart.supplies!=null)
    foreach(var site in chart.supplies)
     if(Physics.Raycast(site+Vector3.up,Vector3.down,out var surface,2,~0,QueryTriggerInteraction.Ignore))
-     loot.Add(OZLoot.Create((OZLoot.Kind)(extra++%4),surface.point,effectsMaterial));
-  foreach(var door in doors){if(!door||extra>=48)continue;var point=door.transform.position+door.transform.forward*2.3f+door.transform.right;
-   if(Physics.Raycast(point+Vector3.up*1.5f,Vector3.down,out var floor,4,~0,QueryTriggerInteraction.Ignore)){loot.Add(OZLoot.Create((OZLoot.Kind)(extra%4),floor.point,effectsMaterial));extra++;}
+     loot.Add(OZLoot.Create((OZLoot.Kind)(extra++%6),surface.point,effectsMaterial));
+  foreach(var door in doors??System.Array.Empty<OZDoor>()){if(!door||extra>=48)continue;var point=door.transform.position+door.transform.forward*2.3f+door.transform.right;
+   if(Physics.Raycast(point+Vector3.up*1.5f,Vector3.down,out var floor,4,~0,QueryTriggerInteraction.Ignore)){loot.Add(OZLoot.Create((OZLoot.Kind)(extra%6),floor.point,effectsMaterial));extra++;}
   }
  }
  void UpdateLoot() {
@@ -426,6 +439,8 @@ public sealed class OZGame : MonoBehaviour {
  }
  bool Collect(OZLoot.Kind item) {
   switch (item) {
+   case OZLoot.Kind.Flask: if(Powers.Charge>=100)return false;Powers.Refill();return true;
+   case OZLoot.Kind.Weapon: SetWeapon((Weapon+1)%WeaponCount);ammo[Weapon]=capacity[Weapon];return true;
    case OZLoot.Kind.Ammo:
     int ceiling = capacity[Weapon] * 8;
     if (reserve[Weapon] >= ceiling) return false;
@@ -452,7 +467,7 @@ public sealed class OZGame : MonoBehaviour {
   graphicsBudget.ResetWindow();
   PlayerPrefs.SetInt("OZ_FPS", Application.targetFrameRate);
  }
- void Finish(bool win){if(finished)return;if(driving){driving.EndDrive();driving=null;}SetFirstPersonBody(false);Player.Pose(0,false);finished=true;Playing=false;Result=win?"VITÓRIA":"ELIMINADO";PlayerPrefs.SetInt("OZ_XP",XP+Kills*100+(win?300:0));PlayerPrefs.Save();}
+ void Finish(bool win){if(finished)return;AwardMarai(win);if(driving){driving.EndDrive();driving=null;}SetFirstPersonBody(false);Player.Pose(0,false);finished=true;Playing=false;Result=win?"VITÓRIA":"ELIMINADO";PlayerPrefs.SetInt("OZ_XP",XP+Kills*100+(win?300:0));PlayerPrefs.Save();}
  public void SetQuality(int level) {
   level=Mathf.Clamp(level,0,3);
   if (!activeQuality && UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset source) {

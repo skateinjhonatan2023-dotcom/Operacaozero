@@ -14,7 +14,8 @@ public sealed class OZLobby : MonoBehaviour
     public Sprite panelSprite, goldSprite, brand, skins, weapons, kits, news, playIcon;
 
     readonly string[] modes = { "BATTLE ROYALE", "COMBATE", "TREINAMENTO" };
-    readonly string[] modeDetails = { "Solo • até 19 bots", "Solo • 4 bots", "Prática offline" };
+    string RoyaleLabel => (MaraiRules.League?"Liga local":"Casual")+" • "+MaraiRules.Formations[MaraiRules.Formation]+" • "+MaraiRules.Entrants;
+    string Detail(int i)=>i==0?RoyaleLabel:i==1?"Solo • 4 bots":"Prática offline";
 
     OZAccount account;
     OZLobbyInventory inventory;
@@ -45,7 +46,7 @@ public sealed class OZLobby : MonoBehaviour
         ui = new OZLobbyUI(regular, bold, italic, panelSprite, goldSprite);
         CreateCanvas();
         BuildLobby();
-        if (stage) stage.Apply(inventory);
+        if(stage){stage.Apply(inventory);if(game.effectsMaterial)stage.MaraiLook(MaraiRules.HeroIndex,game.effectsMaterial);}
         Update();
     }
 
@@ -73,10 +74,9 @@ public sealed class OZLobby : MonoBehaviour
     void BuildLobby()
     {
         BuildPortraitControls();
-        Picture(Place(safe, "Operação Zero", 23, 42, 308, 95), brand, Color.white);
-        var tag = Place(safe, "Versão de teste", 115, 146, 155, 34);
-        Picture(tag, goldSprite, Color.white, slice: true);
-        ui.Label(tag, "V0.7.1", 8, 0, 139, 34, 25, Ink, TextAnchor.MiddleCenter, slanted: true);
+        var title=ui.Panel(safe,"Marai",23,42,308,125);
+        ui.Label(title,"SUPER HERO ROYALE",14,5,280,42,30,Gold,strong:true);
+        ui.Label(title,"MARAI",13,37,280,79,66,White,slanted:true);
 
         var nav = Layer(safe, "Navegação principal");
         nav.anchorMin = new Vector2(0, 1);
@@ -87,7 +87,7 @@ public sealed class OZLobby : MonoBehaviour
         Picture(nav, panelSprite, Color.white, slice: true);
         ui.Button(nav, "JOGAR", 0, 0, 134, 47, CloseDialog, true);
         ui.Button(nav, "ARSENAL", 136, 0, 120, 47, OpenArsenal, bare: true);
-        ui.Button(nav, "OPERADOR", 258, 0, 128, 47, OpenOperator, bare: true);
+        ui.Button(nav, "HERÓIS", 258, 0, 128, 47, OpenOperator, bare: true);
         ui.Button(nav, "LOJA", 389, 0, 94, 47, () => OpenStore(OZLobbyInventory.Category.Outfit), bare: true);
         ui.Button(nav, "CARREIRA", 486, 0, 122, 47, OpenCareer, bare: true);
         ui.Button(nav, "AJUSTES", 612, 0, 122, 47, OpenSettings, bare: true);
@@ -98,14 +98,14 @@ public sealed class OZLobby : MonoBehaviour
         BuildShop();
 
         var notes = ui.Panel(safe, "Atualização", 23, -132, 320, 103, LeftBottom);
-        Picture(Place(notes, "Ilha Zero", 8, 8, 105, 86), news, Color.white);
-        ui.Label(notes, "ATUALIZAÇÃO V0.7.1", 123, 6, 188, 27, 23, Gold, slanted: true);
-        ui.Label(notes, "Ilha Zero • 2 km\nControles e combate", 123, 34, 180, 53, 19, Muted);
+        ui.Label(notes,"FM",10,10,94,80,58,Gold,TextAnchor.MiddleCenter,slanted:true);
+        ui.Label(notes, "RÁDIO MARÉ ALTA", 123, 6, 188, 27, 23, Gold, slanted: true);
+        ui.Label(notes, "O último da ilha paga o caldo de cana.", 123, 34, 180, 53, 19, Muted);
         ui.Button(notes, "", 2, 2, 316, 99, OpenNotes, bare: true);
 
         var selector = ui.Button(safe, "", -338, -178, 312, 54, OpenModes, anchor: RightBottom);
         currentMode = ui.Label(selector.transform, modes[0], 20, 1, 248, 30, 24, slanted: true);
-        modeDetail = ui.Label(selector.transform, modeDetails[0], 20, 29, 250, 22, 17, Muted);
+        modeDetail = ui.Label(selector.transform, Detail(0), 20, 29, 250, 22, 17, Muted);
         ui.Label(selector.transform, "›", 269, 1, 26, 52, 38, Gold, TextAnchor.MiddleCenter);
         play = ui.Button(safe, "", -343, -113, 320, 83, Deploy, true, anchor: RightBottom);
         Picture(Place(play.transform, "Ícone jogar", 51, 22, 41, 41), playIcon, Ink);
@@ -313,10 +313,11 @@ public sealed class OZLobby : MonoBehaviour
 
     void ApplyAppearance()
     {
-        if (stage) stage.Apply(inventory);
+        if(stage){stage.Apply(inventory);if(game.effectsMaterial)stage.MaraiLook(MaraiRules.HeroIndex,game.effectsMaterial);}
         if (!game.Player) return;
         var grip = Array.Find(game.Player.GetComponentsInChildren<Transform>(true), t => t.name == "WeaponGrip");
         inventory.Apply(game.Player.gameObject, grip, false);
+        if(game.Powers)game.Powers.Select(MaraiRules.HeroIndex);
     }
 
     void Deploy()
@@ -352,18 +353,26 @@ public sealed class OZLobby : MonoBehaviour
 
     void OpenModes()
     {
-        var panel = OpenDialog("MODOS DE JOGO", "Escolha como quer entrar na Ilha Zero.");
+        var panel = OpenDialog("MODOS DE JOGO", "Partida neste aparelho. Os outros participantes são bots.");
         for (int index = 0; index < modes.Length; index++)
         {
             var selected = (OZGame.Mode)index;
-            ui.Button(panel, $"{modes[index]}  ·  {modeDetails[index]}", 25, 128 + index * 77, 470, 65, () =>
+            ui.Button(panel, $"{modes[index]}  ·  {Detail(index)}", 25, 120 + index * 53, 470, 46, () =>
             {
                 mode = selected;
                 currentMode.text = modes[(int)mode];
-                modeDetail.text = modeDetails[(int)mode];
+                modeDetail.text = Detail((int)mode);
                 CloseDialog();
             }, mode == selected);
         }
+        void Change(string key,int value){MaraiRules.Set(key,value);modeDetail.text=Detail((int)mode);OpenModes();}
+        ui.Button(panel,"Equipe: "+MaraiRules.Formations[MaraiRules.Formation],25,290,224,52,
+            ()=>Change("Formation",(MaraiRules.Formation+1)%3));
+        ui.Button(panel,"Lotação: "+MaraiRules.Entrants,256,290,239,52,
+            ()=>Change("Lotacao",MaraiRules.Entrants==20?48:20));
+        ui.Button(panel,MaraiRules.League?"Liga local com bots":"Casual com bots",25,351,470,52,
+            ()=>Change("League",MaraiRules.League?0:1));
+
     }
 
     void OpenArsenal()
@@ -384,17 +393,16 @@ public sealed class OZLobby : MonoBehaviour
 
     void OpenOperator()
     {
-        var panel = OpenDialog("OPERADOR", "Vigia • Os uniformes alteram a aparência.");
-        string outfit = inventory.Outfit switch { 1 => "Sentinela", 2 => "Anoitecer", _ => "Padrão" };
-        ui.Label(panel, "Uniforme equipado", 25, 127, 470, 35, 23, Muted);
-        ui.Label(panel, outfit, 25, 166, 470, 82, 54, Gold, slanted: true);
-        ui.Button(panel, "USAR UNIFORME PADRÃO", 25, 302, 470, 53, () =>
-        {
-            inventory.UseStandard(OZLobbyInventory.Category.Outfit);
-            ApplyAppearance();
-            CloseDialog();
-        });
-        ui.Button(panel, "VER SKINS", 25, 368, 470, 58, () => OpenStore(OZLobbyInventory.Category.Outfit), true);
+        int i=MaraiRules.HeroIndex;
+        var hero=MaraiRules.Heroes[i];
+        var panel=OpenDialog("HERÓIS DE MARAI","Escolha o kit para a próxima partida.");
+        ui.Label(panel,hero.Name,77,117,366,57,43,hero.Color,TextAnchor.MiddleCenter,strong:true);
+        void Pick(int id){MaraiRules.Set("Hero",(id+8)%8);ApplyAppearance();OpenOperator();}
+        ui.Button(panel,"‹",24,118,49,52,()=>Pick(i-1));ui.Button(panel,"›",447,118,49,52,()=>Pick(i+1));
+        ui.Label(panel,hero.Bio,30,182,458,100,23,White,TextAnchor.UpperLeft);
+        ui.Label(panel,"Q   "+hero.Primary+"\nX   "+hero.Secondary,30,286,455,75,24,Gold);
+        ui.Button(panel,"JOGAR COM "+hero.Name.ToUpperInvariant(),25,380,470,65,Deploy,true);
+
     }
 
     void OpenStore(OZLobbyInventory.Category category)
@@ -441,11 +449,18 @@ public sealed class OZLobby : MonoBehaviour
 
     void OpenCareer()
     {
-        var panel = OpenDialog("CARREIRA", "O nível, o XP e a coleção são guardados neste aparelho.");
-        ui.Label(panel, $"NÍVEL {1 + game.XP / 500}", 25, 118, 285, 52, 37, Gold, slanted: true);
-        ui.Label(panel, $"{game.XP} XP", 325, 118, 170, 52, 30, White, TextAnchor.MiddleRight, strong: true);
-        ui.Button(panel, "CONSULTAR RANKING DO SERVIDOR", 25, 196, 470, 54, () => account.Rank(server));
-        ranking = ui.Label(panel, account.Ranking, 25, 263, 470, 173, 22, Muted, TextAnchor.UpperLeft);
+        var panel=OpenDialog("CARTEIRINHA DE MARAI","Passe gratuito • progresso salvo neste aparelho.");
+        ui.Label(panel,$"{MaraiRules.Stamps} selos    •    {PlayerPrefs.GetInt("Marai.Liga")} pontos de liga",25,113,475,45,24,Gold);
+        int selected=PlayerPrefs.GetInt("Marai.Estampa");
+        for(int i=0;i<MaraiRules.Rewards.Length;i++)
+        {
+            int slot=i;bool unlocked=slot<=MaraiRules.Unlocked;
+            var item=ui.Button(panel,MaraiRules.Rewards[i]+(unlocked?(slot==selected?"  •  equipada":"  •  equipar"):"  •  "+(5*i)+" selos"),
+                25,165+i*50,470,43,()=>{MaraiRules.Set("Estampa",slot);ApplyAppearance();OpenCareer();},unlocked && slot==selected);
+            item.interactable=unlocked;
+        }
+        ui.Button(panel,"RANKING DO SERVIDOR",25,374,470,44,()=>account.Rank(server));
+        ranking=ui.Label(panel,account.Ranking,25,424,468,55,17,Muted,TextAnchor.UpperLeft);
     }
 
     void OpenSettings()
@@ -539,9 +554,10 @@ public sealed class OZLobby : MonoBehaviour
 
     void OpenNotes()
     {
-        var panel = OpenDialog("ATUALIZAÇÃO V0.7.1", "Ilha Zero • Unity");
-        ui.Label(panel, "Ilha Zero • 2 km, até 19 bots.\nVeículos e granadas experimentais.\nVersão em desenvolvimento; testes pendentes.",
+        var panel = OpenDialog("RÁDIO MARÉ ALTA", "Plantão do Expresso Marai");
+        ui.Label(panel, "Por onze segundos, a estação das marés devolveu energia à ilha inteira. Desde então, a Ressaca volta em círculos. A rádio quer saber quem mexeu no canal três.",
             25, 128, 470, 170, 24, White, TextAnchor.UpperLeft);
+        ui.Label(panel,MaraiFestival.Now+" • Busque as três marcas douradas no mapa para ganhar três selos extras.",25,290,470,68,20,Gold);
         ui.Button(panel, "CRÉDITOS E LICENÇAS", 25, 369, 470, 53, OpenCredits);
     }
 

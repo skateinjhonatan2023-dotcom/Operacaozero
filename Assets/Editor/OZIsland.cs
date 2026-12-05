@@ -23,7 +23,7 @@ internal static class OZIsland
         OZCoastalProps.Import();
         var asphalt = Surface("Asphalt", "asphalt.jpg", Color.white);
         var concrete = Surface("Concrete", "concrete.jpg", Color.white);
-        var terrainData = AssetDatabase.LoadAssetAtPath<TerrainData>(Generated + "IlhaZeroTerrainV080.asset");
+        var terrainData = AssetDatabase.LoadAssetAtPath<TerrainData>(Generated + "MaraiTerrain01.asset");
         if (!terrainData)
         {
             terrainData = new TerrainData { heightmapResolution = 513, size = new Vector3(2000, 160, 2000) };
@@ -50,13 +50,16 @@ internal static class OZIsland
                     y = Mathf.Lerp(y, level, flat);
                 }
                 float coast = Mathf.SmoothStep(0,1,Mathf.InverseLerp(850,990,Mathf.Max(Mathf.Abs(wx),Mathf.Abs(wz))));
+                float inlet=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-714,-770,wx))*
+                    (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(24,85,Mathf.Abs(wz+270-15*Mathf.Sin((wx+750)*.011f)))));
+                y=Mathf.Lerp(y,1.5f,inlet);
                 heights[z,x] = Mathf.Lerp(y, 1f, coast)/terrainData.size.y;
             }
             terrainData.SetHeights(0, 0, heights);
-            AssetDatabase.CreateAsset(terrainData, Generated + "IlhaZeroTerrainV080.asset");
+            AssetDatabase.CreateAsset(terrainData, Generated + "MaraiTerrain01.asset");
         }
 
-        var root = new GameObject("Ilha Zero — 2 km");
+        var root = new GameObject("Marai — 2 km");
         var terrain = Terrain.CreateTerrainGameObject(terrainData).GetComponent<Terrain>();
         terrain.transform.SetParent(root.transform);
         terrain.transform.position = new Vector3(-1000, -5, -1000);
@@ -110,8 +113,9 @@ internal static class OZIsland
         terrain.drawHeightmap=false;
         PlaceRocks(root.transform, terrain);
         BuildVehicles(root.transform,terrain);
+        MaraiScenery.Install(root.transform,terrain);
         var water = Block(root.transform, "Mar", new Vector3(0, 0, 0), new Vector3(2050, .15f, 2050),
-            Solid("Ocean", new Color(.055f,.24f,.33f), .7f));
+            Solid("Ocean", new Color(.035f,.64f,.61f), .7f));
         UnityEngine.Object.DestroyImmediate(water.GetComponent<Collider>());
         Physics.SyncTransforms();
         foreach(var tree in plantings)
@@ -131,11 +135,13 @@ internal static class OZIsland
         plantings.Clear();
         roadLines.Clear();
         OZChartBaker.Bake(root,terrain);
+        var chart=root.GetComponent<OZMapChart>();chart.districts=DistrictNames;
+        chart.regions=System.Array.ConvertAll(Districts,v=>new Vector3(v.x,0,v.y));
         return root;
     }
 
-    static readonly string[] DistrictNames = { "Porto Fantasma", "Nova Esperança", "Base Ômega", "Aeroporto Zero",
-        "Serra Negra", "Vila Abandonada", "Complexo Industrial", "Floresta Raven", "Estação Nexus", "Costa Sul" };
+    static readonly string[] DistrictNames = { "Praia do Tombo Manso", "Feira das Sete", "Usina da Maré Morta", "Pista da Balsa",
+        "Morro da Antena", "Alto do Varal", "Baixa do Motor", "Mata do Assobio", "Rádio Maré Alta", "Pontal do Caju" };
     static readonly Vector2[] Districts = { new(-690,-270), new(0,0), new(590,430), new(660,-350),
         new(-440,500), new(-310,-340), new(330,300), new(-140,650), new(330,-570), new(-500,-690) };
 
@@ -237,7 +243,8 @@ internal static class OZIsland
     static void BuildTown(Transform parent,Terrain t,Material concrete,Material asphalt)
     {
         var walls=Surface("TownPlaster","concrete.jpg",new Color(.78f,.64f,.49f));
-        var roof=Solid("TownRoof071",new Color(.35f,.16f,.12f));
+        var roof=Solid("Telha goiaba",new Color(.83f,.29f,.20f));
+        var facades=new[]{walls,Solid("Caju",new Color(.96f,.56f,.15f)),Solid("Caiacao",new Color(.18f,.72f,.69f)),Solid("Pitaya",new Color(.83f,.29f,.45f))};
         var metal=Solid("TownMetal071",new Color(.25f,.34f,.36f));
         var wood=Solid("TownWood071",new Color(.32f,.23f,.14f));
         var rng=new System.Random(716);
@@ -254,7 +261,7 @@ internal static class OZIsland
                     OZCoastalProps.Market(area,site,row>0 ? 0 : 180);
                 else
                 {
-                    var home=House(area,site,concrete,walls,roof,wood);
+                    var home=House(area,site,concrete,facades[(row+1+2*(col+1))%4],roof,wood);
                     home.rotation=Quaternion.Euler(0, row==0 ? col*90f : row<0 ? 180 : 0,0);
                     if(row*col!=0)
                     {
@@ -369,7 +376,7 @@ internal static class OZIsland
         var crate=Solid("LandmarkCrate",new Color(.44f,.33f,.19f));
         var paint=Solid("LandmarkPaint",new Color(.92f,.81f,.52f));
         // The first landing is inside a compact settlement, with sightline breaks every 15–35 metres.
-        var town=new GameObject("Nova Esperança — praça e comércio").transform;town.SetParent(parent,false);
+        var town=new GameObject("Feira das Sete — praça e comércio").transform;town.SetParent(parent,false);
         for(int side=-1;side<=1;side+=2){
             Road(town,t,new Vector2(-96,side*17),new Vector2(96,side*17),asphalt);
             Road(town,t,new Vector2(side*17,-75),new Vector2(side*17,75),asphalt);

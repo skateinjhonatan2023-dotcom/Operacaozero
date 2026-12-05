@@ -62,6 +62,23 @@ public sealed class OZLobbyStage : MonoBehaviour
         if (operatorRoot) operatorRoot.localRotation = initialOrientation;
     }
 
+    public void MaraiLook(int id,Material mat)
+    {
+        if(!operatorRoot)return;
+        var props=new MaterialPropertyBlock();
+        foreach(var r in operatorRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            var materials=r.sharedMaterials;
+            for(int i=0;i<materials.Length;i++)
+            {
+                if(!materials[i] || !materials[i].name.StartsWith("Operative") && !materials[i].name.ToLowerInvariant().Contains("cloth"))continue;
+                r.GetPropertyBlock(props,i);props.SetColor("_BaseColor",MaraiRules.Heroes[id].Color);r.SetPropertyBlock(props,i);
+            }
+        }
+        foreach(var t in operatorRoot.GetComponentsInChildren<Transform>(true))
+            if(t.name.EndsWith("Spine1",System.StringComparison.Ordinal)){MaraiCostume.Fit(operatorRoot,t,id,mat);break;}
+    }
+
     internal void Apply(OZLobbyInventory inventory)
     {
         if (operatorRoot) inventory.Apply(operatorRoot.gameObject, rifle, true);
