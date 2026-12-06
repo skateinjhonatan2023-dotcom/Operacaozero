@@ -1,0 +1,36 @@
+name: Publish verified Marai Android test
+on:
+  push:
+    branches: [automation/unity-api-check]
+    paths: ['.github/workflows/marai-android-test-release.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: marai-android-0.10-teste1
+      APK: Super-Hero-Royale-Marai.apk
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Super-Hero-Royale-Marai-Android
+          run-id: 47638327450
+          github-token: ${{ github.token }}
+      - name: Verify build and publish mobile download
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "a289c26e49ea85566e8d63e1c097963bab8c9dc0a3c79c243075731a7af645e3  $APK" | sha256sum -c -
+          unzip -p "$APK" '*/OZ09-Cena.png' > Marai-Cena.png
+          test -s Marai-Cena.png
+          if ! gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GH_REPO" --target a6fd0f25ebe889eafa90f194787e2d0f180c24cc --title 'Super Hero Royale: Marai — Android 0.10 (teste)' --draft --prerelease --notes 'Teste Android ARM64. Partidas locais com bots. No lobby, toque em Heróis para escolher seu kit.'
+          fi
+          test "$(gh release view "$TAG" --repo "$GH_REPO" --json isDraft --jq '.isDraft')" = true
+          gh release upload "$TAG" "$APK" Marai-Cena.png --repo "$GH_REPO" --clobber
+          gh release edit "$TAG" --repo "$GH_REPO" --draft=false --prerelease --latest=false
