@@ -17,8 +17,13 @@ internal static class MaraiChecks
         var chart=UnityEngine.Object.FindAnyObjectByType<OZMapChart>();
         Require(chart && chart.image && chart.regions.Length==10 && chart.districts.Length==10,"regiões do mapa");
         Require(UnityEngine.Object.FindObjectsByType<OZVehicle>(FindObjectsSortMode.None).Count(v=>v.Watercraft)==3,"frota de jet skis");
-        var ink=Shader.Find("Marai/Quadrinhos");
-        Require(ink && !UnityEditor.ShaderUtil.ShaderHasError(ink),"shader de quadrinhos");
+        var rig=source.soldier.GetComponent<OZFieldRig>();
+        Require(rig && rig.heroFabrics.Length==4 && rig.heroFabrics.All(t=>t && t.width==512 && t.height==512) &&
+            rig.heroFabrics.Distinct().Count()==4,"quatro estampas de roupa");
+        foreach(var skin in source.soldier.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            foreach(var material in skin.sharedMaterials)
+                Require(material && material.shader && material.shader.name=="Universal Render Pipeline/Lit" &&
+                    !UnityEditor.ShaderUtil.ShaderHasError(material.shader),"material do herói");
         float radius=1;
         for(int t=0;t<=1200;t++){
             float next=MaraiRules.RadiusFraction(t);

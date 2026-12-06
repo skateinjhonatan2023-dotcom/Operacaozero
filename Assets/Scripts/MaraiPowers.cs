@@ -35,11 +35,15 @@ public sealed class MaraiPowers : MonoBehaviour
         foreach(var r in costume)
         {
             if(!r || !(r is SkinnedMeshRenderer))continue;
-            for(int i=0;i<r.sharedMaterials.Length;i++)
+            var materials=r.sharedMaterials;
+            for(int i=0;i<materials.Length;i++)
             {
+                if(!materials[i] || !materials[i].name.StartsWith("Operative",System.StringComparison.Ordinal))continue;
+                int print=actor==game.Player?PlayerPrefs.GetInt("Marai.Estampa"):Team%4;
                 r.GetPropertyBlock(paint,i);
-                paint.SetFloat("_Estampa",i==0?0:actor==game.Player?PlayerPrefs.GetInt("Marai.Estampa"):Team%4);
-                paint.SetColor("_HeroTint",i==0?MaraiRules.Heroes[Hero].Color:MaraiRules.Trim(actor==game.Player?PlayerPrefs.GetInt("Marai.Estampa"):Team%4));
+                paint.SetColor("_BaseColor",MaraiRules.Heroes[Hero].Color);
+                if(rig && rig.heroFabrics!=null && rig.heroFabrics.Length>0)
+                    paint.SetTexture("_BaseMap",rig.heroFabrics[Mathf.Clamp(print,0,rig.heroFabrics.Length-1)]);
                 r.SetPropertyBlock(paint,i);
             }
         }

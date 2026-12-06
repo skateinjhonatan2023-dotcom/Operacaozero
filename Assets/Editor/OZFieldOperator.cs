@@ -29,6 +29,13 @@ internal static class OZFieldOperator
             var bones=model.GetComponentsInChildren<Transform>(true);
             Transform Bone(string suffix)=>bones.FirstOrDefault(b=>b.name.EndsWith(suffix,StringComparison.Ordinal)) ??
                 throw new InvalidOperationException("Osso ausente: "+suffix);
+            field.heroFabrics=new Texture2D[MaraiRules.Rewards.Length];
+            for(int i=0;i<field.heroFabrics.Length;i++)
+            {
+                string path="Assets/Content/Marai/Tecido"+i+".png";
+                OZContent.ConfigureTexture(path,512);
+                field.heroFabrics[i]=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            }
             field.body=model.transform;
             field.leftToe=Bone("LeftToeBase");field.rightToe=Bone("RightToeBase");
             field.spine=Bone("Spine1");field.leftHand=Bone("LeftHand");field.rightHand=Bone("RightHand");
@@ -108,12 +115,14 @@ internal static class OZFieldOperator
     {
         string path="Assets/Content/Generated/"+name+".mat";
         var m=AssetDatabase.LoadAssetAtPath<Material>(path);
-        var ink=Shader.Find("Marai/Quadrinhos");
+        var ink=Shader.Find("Universal Render Pipeline/Lit");
         if(!ink)throw new InvalidOperationException("Shader dos heróis ausente.");
         if(!m){m=new Material(ink);AssetDatabase.CreateAsset(m,path);}else m.shader=ink;
         foreach(string id in new[]{"FieldColor","FieldNormal","FieldMask"})
             OZContent.ConfigureTexture(Folder+id+".png",1024,id=="FieldNormal" ? TextureImporterType.NormalMap : TextureImporterType.Default,id=="FieldMask");
-        m.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"FieldColor.png"));
+        bool fabric=name.StartsWith("Operative",StringComparison.Ordinal);
+        m.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>(fabric?"Assets/Content/Marai/Tecido0.png":Folder+"FieldColor.png"));
+        m.SetColor("_BaseColor",fabric?MaraiRules.Heroes[0].Color:Color.white);
         m.SetTexture("_BumpMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"FieldNormal.png"));
         m.SetTexture("_MetallicGlossMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"FieldMask.png"));
         m.SetFloat("_BumpScale",.48f);m.SetFloat("_Smoothness",.85f);

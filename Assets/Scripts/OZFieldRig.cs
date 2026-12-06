@@ -5,6 +5,7 @@ public sealed class OZFieldRig : MonoBehaviour
 {
     public Transform body,spine,leftToe,rightToe,rightHand,leftHand,rightKnuckle,leftKnuckle,grip;
     public AvatarMask upperMask;
+    public Texture2D[] heroFabrics;
     public AnimationClip jog,aimWalk,back,left,right,takeoff,land;
     public RuntimeAnimatorController groundedController;
     // Sole points calibrated against the boot mesh in the bind pose (toe-local coordinates).

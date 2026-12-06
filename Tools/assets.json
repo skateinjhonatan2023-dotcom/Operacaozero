@@ -449,5 +449,29 @@
     "sha256": "a10142e92ac3796d2dbe6b8815d8ff56d130b2e12a309a002c3e3e8cc23bd4c7",
     "source": "https://polyhaven.com/a/grass_ground and https://polyhaven.com/a/coast_rocks_01",
     "license": "CC0-1.0"
+  },
+  "Assets/Content/Marai/Tecido0.png": {
+    "bytes": 27810,
+    "sha256": "481f58ce14b2663a34a2a64d52c4222185728b1ae258965a5485acdc59803569",
+    "source": "Original Marai costume print over the project FieldColor atlas with Fabric Pattern 07 (Poly Haven)",
+    "license": "See THIRD_PARTY_ASSETS.md"
+  },
+  "Assets/Content/Marai/Tecido1.png": {
+    "bytes": 25904,
+    "sha256": "16b089130bceb870f92268af889d05f7a19a746cc7bce860925a4ea1ed3debbc",
+    "source": "Original Marai costume print over the project FieldColor atlas with Fabric Pattern 07 (Poly Haven)",
+    "license": "See THIRD_PARTY_ASSETS.md"
+  },
+  "Assets/Content/Marai/Tecido2.png": {
+    "bytes": 31863,
+    "sha256": "be03f007b881a88245a8bc60fa3a6a5a3a87050634cadba2ac98e0ad2decc0fa",
+    "source": "Original Marai costume print over the project FieldColor atlas with Fabric Pattern 07 (Poly Haven)",
+    "license": "See THIRD_PARTY_ASSETS.md"
+  },
+  "Assets/Content/Marai/Tecido3.png": {
+    "bytes": 29105,
+    "sha256": "c23a3c61ee736826061d84f2b3ed83fa8e484c05c18a3385881ddec10ef54232",
+    "source": "Original Marai costume print over the project FieldColor atlas with Fabric Pattern 07 (Poly Haven)",
+    "license": "See THIRD_PARTY_ASSETS.md"
   }
 }

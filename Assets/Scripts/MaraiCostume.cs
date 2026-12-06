@@ -18,7 +18,7 @@ public static class MaraiCostume
         badge.GetComponent<MeshFilter>().sharedMesh=designs[hero];
         var renderer=badge.GetComponent<MeshRenderer>();renderer.sharedMaterial=material;
         var props=new MaterialPropertyBlock();props.SetColor("_BaseColor",MaraiRules.Heroes[hero].Color);props.SetColor("_Color",MaraiRules.Heroes[hero].Color);
-        props.SetColor("_HeroTint",MaraiRules.Heroes[hero].Color);renderer.SetPropertyBlock(props);
+        renderer.SetPropertyBlock(props);
     }
     static Mesh Make(int hero)
     {
