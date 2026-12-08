@@ -1,7 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 [DefaultExecutionOrder(-10)]
-public sealed class OZHud:MonoBehaviour {
+public sealed partial class OZHud:MonoBehaviour {
  public OZGame game;
  Vector2 stickOrigin; int moveFinger=-1,lookFinger=-1,fireFinger=-1; int panel;
  string server="",user="",password=""; OZAccount account; bool nativeLobby,inventory,settings,expanded;
@@ -42,7 +42,8 @@ public sealed class OZHud:MonoBehaviour {
  Rect Fire=>C(.857f,.735f,.16f);
  Rect Map { get {var a=Screen.safeArea;return new Rect(a.xMin+a.height*.008f,Screen.height-a.yMax+a.height*.075f,a.height*.24f,a.height*.202f);} }
  void Update(){
-  if(!game||!game.Playing){ClearTouches();return;}
+  if(!game||!game.Playing){ClearTouches();if(Windows){SetPointer(false);suppressClick=true;}return;}
+  if(Windows){UpdateWindowsInput();return;}
   if(!Input.GetMouseButton(0))game.PointerOverHud=false;
 
   if(inventory||settings){game.PointerOverHud=true;ClearTouches();return;}
@@ -94,7 +95,7 @@ public sealed class OZHud:MonoBehaviour {
   return false;
  }
  void ClearTouches(){moveFinger=lookFinger=fireFinger=-1;if(game){game.Move=Vector2.zero;game.Look=Vector2.zero;game.Trigger=false;}}
- void OnApplicationFocus(bool focus){if(!focus)ClearTouches();}
+ void OnApplicationFocus(bool focus){if(!focus){ClearTouches();if(Windows && game && game.Playing){settings=true;SetPointer(false);}}}
  void OnApplicationPause(bool paused){if(paused)ClearTouches();}
  void Fill(Rect r,Color color){var old=GUI.color;GUI.color=color;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=old;}
  void Draw(Texture2D t,Rect r,Color tint){if(!t)return;var old=GUI.color;GUI.color=tint;GUI.DrawTexture(r,t,ScaleMode.StretchToFill,true);GUI.color=old;}
@@ -159,7 +160,7 @@ public sealed class OZHud:MonoBehaviour {
   Fill(modeStrip,black);
   Text(modeStrip,"Gráficos  "+Presets[Mathf.Clamp(PlayerPrefs.GetInt("OZ_QUALITY",0),0,3)],17);
 
-  if(game.mode==OZGame.Mode.Treino){Fill(R(.02f,.34f,.15f,.065f),black);Text(R(.02f,.34f,.15f,.065f),"VOLTAR",20);}
+  if(!Windows && game.mode==OZGame.Mode.Treino){Fill(R(.02f,.34f,.15f,.065f),black);Text(R(.02f,.34f,.15f,.065f),"VOLTAR",20);}
   if(game.Powers){
    var kit=MaraiRules.Heroes[game.Powers.Hero];
    var main=PowerKey(true);var side=PowerKey(false);
@@ -167,14 +168,19 @@ public sealed class OZHud:MonoBehaviour {
    Fill(new Rect(main.x,main.yMax-4,main.width*game.Powers.Charge/100,4),kit.Color);
    Text(main,"Q • "+kit.Primary,16);Text(side,game.Powers.Cooldown>0?$"{game.Powers.Cooldown:0}s":"X • "+kit.Secondary,16);
   }
-  Control(Bag,"bag");Control(Heal,"heal");Text(R(.045f,.64f,.028f,.036f),game.Medkits.ToString(),18);
-  Control(Run,"run",game.Sprint);
-  Draw(disc,Stick,new Color(.04f,.06f,.07f,.32f));Draw(ring,Stick,new Color(1,1,1,.48f));
-  for(int i=0;i<4;i++){float angle=i*90;var dir=Quaternion.Euler(0,0,angle)*Vector3.up;var center=Stick.center-new Vector2(dir.x,dir.y)*Stick.width*.39f;float size=Stick.width*.085f;var ar=new Rect(center.x-size*.5f,center.y-size*.5f,size,size);var matrix=GUI.matrix;GUIUtility.RotateAroundPivot(angle,center);Draw(Icon("triangle"),ar,new Color(1,1,1,.5f));GUI.matrix=matrix;}
-  var knob=Stick;knob.width=knob.height=Stick.width*.44f;knob.center=Stick.center+new Vector2(game.Move.x,-game.Move.y)*Stick.width*.27f;
-  Draw(disc,knob,new Color(.87f,.89f,.91f,.63f));Draw(ring,knob,Color.white);
-  Control(Fire,"bullet",game.Trigger);Control(Aim,"aim",game.Aim);Control(Jump,"jump");
-  Control(Slide,"slide");Control(Crouch,"crouch",game.Crouch);Control(Swap,"swap");
+  if(Windows){
+   var shortcuts=R(.012f,.855f,.255f,.077f);
+   Fill(shortcuts,black);Text(shortcuts,"Tab  Mochila     M  Mapa     Esc  Menu\nV  Câmera     B  Ombro     G  Granada",16);
+  }else{
+   Control(Bag,"bag");Control(Heal,"heal");Text(R(.045f,.64f,.028f,.036f),game.Medkits.ToString(),18);
+   Control(Run,"run",game.Sprint);
+   Draw(disc,Stick,new Color(.04f,.06f,.07f,.32f));Draw(ring,Stick,new Color(1,1,1,.48f));
+   for(int i=0;i<4;i++){float angle=i*90;var dir=Quaternion.Euler(0,0,angle)*Vector3.up;var center=Stick.center-new Vector2(dir.x,dir.y)*Stick.width*.39f;float size=Stick.width*.085f;var ar=new Rect(center.x-size*.5f,center.y-size*.5f,size,size);var matrix=GUI.matrix;GUIUtility.RotateAroundPivot(angle,center);Draw(Icon("triangle"),ar,new Color(1,1,1,.5f));GUI.matrix=matrix;}
+   var knob=Stick;knob.width=knob.height=Stick.width*.44f;knob.center=Stick.center+new Vector2(game.Move.x,-game.Move.y)*Stick.width*.27f;
+   Draw(disc,knob,new Color(.87f,.89f,.91f,.63f));Draw(ring,knob,Color.white);
+   Control(Fire,"bullet",game.Trigger);Control(Aim,"aim",game.Aim);Control(Jump,"jump");
+   Control(Slide,"slide");Control(Crouch,"crouch",game.Crouch);Control(Swap,"swap");
+  }
   Fill(R(.285f,.916f,.37f,.073f),new Color(.025f,.045f,.06f,.54f));
   Draw(Icon("armor"),C(.302f,.933f,.028f),Color.white);Text(R(.312f,.920f,.05f,.026f),Mathf.CeilToInt(player.armor).ToString(),18,TextAnchor.MiddleLeft);
   for(int i=0;i<6;i++){float x=.366f+i*.047f;Fill(R(x,.927f,.045f,.013f),new Color(.24f,.26f,.26f,.8f));float value=Mathf.Clamp01(player.armor/50*6-i);Fill(R(x,.927f,.045f*value,.013f),gold);}

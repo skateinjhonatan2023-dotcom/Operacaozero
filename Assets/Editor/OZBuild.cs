@@ -207,6 +207,31 @@ public static class OZBuild
         AssetDatabase.SaveAssets();
     }
 
+    public static void PrepareWindows()
+    {
+        if(EditorUserBuildSettings.activeBuildTarget!=BuildTarget.StandaloneWindows64)
+            throw new InvalidOperationException("Selecione Windows 64 bits antes de preparar a cena.");
+        Prepare();
+        ValidateSavedScene();
+        PlayerSettings.bundleVersion="0.10";
+        PlayerSettings.fullScreenMode=FullScreenMode.FullScreenWindow;
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone,ScriptingImplementation.Mono2x);
+        AssetDatabase.SaveAssets();
+    }
+
+    [MenuItem("Marai/Compilar para Windows 64 bits")]
+    public static void Windows()
+    {
+        if(!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone,BuildTarget.StandaloneWindows64))
+            throw new InvalidOperationException("Instale o módulo Windows Build Support.");
+        PrepareWindows();
+        const string output="Builds/Windows/SuperHeroRoyaleMarai.exe";
+        Directory.CreateDirectory(Path.GetDirectoryName(output));
+        var result=BuildPipeline.BuildPlayer(new[]{Scene},output,BuildTarget.StandaloneWindows64,BuildOptions.None);
+        if(result.summary.result!=BuildResult.Succeeded || !File.Exists(output))
+            throw new InvalidOperationException("Falha na compilação para Windows: "+result.summary.result);
+    }
+
     [MenuItem("Operation Zero/Compilar APK de testes")]
     public static void Android()
     {

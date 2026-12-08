@@ -16,6 +16,9 @@ public sealed partial class OZGame : MonoBehaviour {
  UnityEngine.Rendering.ShadowCastingMode[] bodyShadowModes;
  bool bodyHidden; public bool Aim, Sprint, Crouch; public Vector2 Move,Look; public bool Trigger,Jump,Reload,Slide; public bool FPS;
  public bool PointerOverHud;
+ public bool DesktopMenuOpen;
+ bool GameplayKey(KeyCode key)=>!DesktopMenuOpen && Input.GetKeyDown(key);
+ Vector2 KeyboardMove()=>DesktopMenuOpen?Vector2.zero:new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
  public float MapRadius {get;private set;}=160;
  public float Heading=>yaw;
  public int Survivors {get {int n=Player&&!Player.Dead?1:0;foreach(var bot in bots)if(bot&&!bot.Dead)n++;return n;}}
@@ -136,8 +139,8 @@ public sealed partial class OZGame : MonoBehaviour {
   if (activeQuality && graphicsBudget.Sample(Time.unscaledDeltaTime, Application.targetFrameRate))
    activeQuality.renderScale = graphicsBudget.Scale;
   float dt=Time.deltaTime;
-  if(MainPower||Input.GetKeyDown(KeyCode.Q))Powers.Cast(true);
-  if(SidePower||Input.GetKeyDown(KeyCode.X))Powers.Cast(false);
+  if(MainPower||GameplayKey(KeyCode.Q))Powers.Cast(true);
+  if(SidePower||GameplayKey(KeyCode.X))Powers.Cast(false);
   MainPower=SidePower=false;
   if(Driving)Drive(dt);else {if(RecoverGround(cc))vy=0;MovePlayer(dt);if(RecoverGround(cc))vy=0;}
   if (Player.transform.position.y < -30) Player.Damage(100,bypassEquipment:true);
@@ -161,11 +164,11 @@ public sealed partial class OZGame : MonoBehaviour {
  float boom, aimBlend, shoulderBlend, pivotHeight;
  const float StandHeight=1.8f,CrouchHeight=1.18f;
  void MovePlayer(float dt) {
-  Vector2 input=Move+new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
+  Vector2 input=Move+KeyboardMove();
   input=Vector2.ClampMagnitude(input,1);
   Vector2 look=Look;
   Look=Vector2.zero;
-  if (!Application.isMobilePlatform && Input.GetMouseButton(1))
+  if (!OZHud.Windows && !Application.isMobilePlatform && Input.GetMouseButton(1))
    look+=new Vector2(Input.GetAxis("Mouse X"),-Input.GetAxis("Mouse Y"))*12;
   float sensitivity = Aim ? AdsSensitivity : Sensitivity;
   if(Gyro&&SystemInfo.supportsGyroscope){if(!Input.gyro.enabled)Input.gyro.enabled=true;var gyro=Input.gyro.rotationRateUnbiased;look+=new Vector2(-gyro.y,-gyro.x)*dt*250f;}
@@ -173,10 +176,10 @@ public sealed partial class OZGame : MonoBehaviour {
   pitch=Mathf.Clamp(pitch+look.y*sensitivity*.18f,-65,65);
   Quaternion heading=Quaternion.Euler(0,yaw,0);
   Vector3 desired=heading*new Vector3(input.x,0,input.y);
-  bool sprint=Sprint||Input.GetKey(KeyCode.LeftShift)||(AutoSprint&&input.y>.88f);
-  bool crouch=Crouch||Input.GetKey(KeyCode.LeftControl);
+  bool sprint=Sprint||(!DesktopMenuOpen && Input.GetKey(KeyCode.LeftShift))||(AutoSprint&&input.y>.88f);
+  bool crouch=Crouch||(!DesktopMenuOpen && Input.GetKey(KeyCode.LeftControl));
   if (!Deploying && !crouch && cc.isGrounded && planarVelocity.sqrMagnitude>6.25f &&
-      Time.time>=slideUntil && (Slide||Input.GetKeyDown(KeyCode.C)))
+      Time.time>=slideUntil && (Slide||GameplayKey(KeyCode.C)))
   {
    slideDirection=planarVelocity.normalized;
    slideUntil=Time.time+.55f;
@@ -191,7 +194,7 @@ public sealed partial class OZGame : MonoBehaviour {
   if(strafe && (Mathf.Abs(input.x)>.65f || input.y<-.25f) && !Deploying) speed=Mathf.Min(speed,1.65f);
   bool surfaceFound=groundMotion.Surface(cc,out var surface);
   bool grounded=!Deploying && vy<=0 && (cc.isGrounded || (Player.HasFloor && surfaceFound && surface.distance<=.23f));
-  bool jump=Jump || Input.GetKeyDown(KeyCode.Space);
+  bool jump=Jump || GameplayKey(KeyCode.Space);
   Jump=false;
   if(Powers.Stuck)speed=0;
   if(Powers.Flying)speed=8;
@@ -239,7 +242,7 @@ public sealed partial class OZGame : MonoBehaviour {
  }
 
  void UpdateWeapons() {
-  if ((Reload||Input.GetKeyDown(KeyCode.R)) && reloadUntil==0 && Ammo<capacity[Weapon] && Reserve>0) {
+  if ((Reload||GameplayKey(KeyCode.R)) && reloadUntil==0 && Ammo<capacity[Weapon] && Reserve>0) {
    reloadUntil=Time.time+1.5f;
    reloadWeapon=Weapon;
   }
@@ -250,7 +253,7 @@ public sealed partial class OZGame : MonoBehaviour {
    reserve[reloadWeapon]-=loaded;
    reloadUntil=0;
   }
-  bool shootDesktop=!PointerOverHud && !Application.isMobilePlatform && Input.GetMouseButton(0) &&
+  bool shootDesktop=!OZHud.Windows && !PointerOverHud && !Application.isMobilePlatform && Input.GetMouseButton(0) &&
    Input.mousePosition.y>Screen.height*.3f;
   bool pressed=Trigger||shootDesktop;
   if (!Deploying && pressed && (!SingleShot||!shotHeld) && reloadUntil==0 && Time.time>=nextShot && Ammo>0) Shoot();
@@ -279,18 +282,18 @@ public sealed partial class OZGame : MonoBehaviour {
   for(int i=0;i<4;i++)loot.Add(OZLoot.Create((OZLoot.Kind)i,ground.point+new Vector3(i%2,0,i/2)*1.3f,effectsMaterial));
  }
  void UpdateInteraction(){
-  if(Driving){NearbyInteraction="SAIR DO VEÍCULO";if(InteractRequested||Input.GetKeyDown(KeyCode.F))ExitVehicle();InteractRequested=false;return;}
+  if(Driving){NearbyInteraction="SAIR DO VEÍCULO";if(InteractRequested||GameplayKey(KeyCode.F))ExitVehicle();InteractRequested=false;return;}
   if(Time.time>=nextDoorScan){
    nextDoorScan=Time.time+.2f;nearbyDoor=null;float best=3.2f*3.2f;
    if(doors!=null)foreach(var door in doors){if(!door)continue;float d=(door.transform.position-Player.transform.position).sqrMagnitude;if(d<best){best=d;nearbyDoor=door;}}
    nearbyVehicle=null;float carBest=4f*4f;if(vehicles!=null)foreach(var car in vehicles){if(!car)continue;float d=(car.transform.position-Player.transform.position).sqrMagnitude;if(d<carBest){carBest=d;nearbyVehicle=car;}}
    NearbyInteraction=!Deploying&&nearbyVehicle?nearbyVehicle.Title:nearbyDoor?"PORTA":"";
   }
-  if(InteractRequested||Input.GetKeyDown(KeyCode.F)){if(!Deploying&&nearbyVehicle)EnterVehicle(nearbyVehicle);else if(nearbyDoor)nearbyDoor.Toggle();}
+  if(InteractRequested||GameplayKey(KeyCode.F)){if(!Deploying&&nearbyVehicle)EnterVehicle(nearbyVehicle);else if(nearbyDoor)nearbyDoor.Toggle();}
   InteractRequested=false;
  }
  void EnterVehicle(OZVehicle car){planarVelocity=Vector3.zero;vy=0;groundMotion.Reset();driving=car;cc.enabled=false;car.BeginDrive();FPS=false;Aim=false;Player.transform.position=car.Seat;Player.transform.rotation=car.transform.rotation;SetFirstPersonBody(true);}
- void Drive(float dt){Vector2 input=Vector2.ClampMagnitude(Move+new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical")),1);driving.Tick(input,dt);Player.transform.position=driving.Seat;Player.transform.rotation=driving.transform.rotation;yaw=driving.transform.eulerAngles.y;Look=Vector2.zero;Player.Pose(0,false);}
+ void Drive(float dt){Vector2 input=Vector2.ClampMagnitude(Move+KeyboardMove(),1);driving.Tick(input,dt);Player.transform.position=driving.Seat;Player.transform.rotation=driving.transform.rotation;yaw=driving.transform.eulerAngles.y;Look=Vector2.zero;Player.Pose(0,false);}
  void ExitVehicle(){
   if(!driving)return;
   Vector3 exit=driving.transform.position+driving.transform.right*3;
@@ -425,13 +428,13 @@ public sealed partial class OZGame : MonoBehaviour {
    if (distance < best) { best=distance; nearest=item; }
   }
   NearbyLoot = nearest ? nearest.Label : "";
-  if ((LootRequested || Input.GetKeyDown(KeyCode.E)) && nearest && Collect(nearest.Item)) {
+  if ((LootRequested || GameplayKey(KeyCode.E)) && nearest && Collect(nearest.Item)) {
    loot.Remove(nearest);
    Destroy(nearest.gameObject);
    NearbyLoot = "";
   }
   LootRequested=false;
-  if ((HealRequested || Input.GetKeyDown(KeyCode.H)) && Medkits>0 && Player.hp<100) {
+  if ((HealRequested || GameplayKey(KeyCode.H)) && Medkits>0 && Player.hp<100) {
    Medkits--;
    Player.Heal();
   }

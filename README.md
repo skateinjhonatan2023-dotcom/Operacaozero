@@ -35,3 +35,7 @@ A **Carreira** guarda os selos no aparelho. Os uniformes Domingo de Várzea, Chi
 O mapa ampliado mostra em dourado a próxima parada do roteiro. Passe pelas três marcas e termine a partida para ganhar mais três selos. A rádio muda o roteiro conforme o mês, com trio de Carnaval, arraiá, pegadas do Curupira e circuito de verão.
 
 Esta edição Android inclui a liga local com bots. Partidas entre jogadores pela internet e classificação competitiva online ficam pendentes.
+
+## Windows 64 bits
+
+Na partida, use **WASD** para andar e mova o mouse para olhar. O botão esquerdo dispara e o direito mira. **R** recarrega, **1–5** ou a roda do mouse troca a arma, **Espaço** salta, **Shift** corre e **Ctrl** agacha. **E** recolhe um item, **F** interage e **H** usa um kit. **Tab** abre a mochila, **M** abre o mapa e **Esc** abre os ajustes ou fecha o painel atual. **V** troca a câmera e **B** muda o ombro.
