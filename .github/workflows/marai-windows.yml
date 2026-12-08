@@ -1,0 +1,56 @@
+name: Marai Windows x64
+on:
+  push:
+    branches: [automation/unity-api-check]
+    paths: ['.github/workflows/marai-windows.yml', '.github/scripts/marai_windows.py']
+permissions:
+  contents: read
+concurrency:
+  group: marai-windows-test
+  cancel-in-progress: false
+env:
+  MARAI_REVISION: d672e7fc5bf20df3250ef9d952a4ac77057b2011
+jobs:
+  build:
+    timeout-minutes: 42
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.MARAI_REVISION }}
+          path: source
+          persist-credentials: false
+      - run: python3 source/Tools/preflight.py
+      - run: python3 -u .github/scripts/marai_windows.py
+        env:
+          UNITY_BUILD_API_KEY: ${{ secrets.UNITY_BUILD_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Marai-Windows-x64
+          path: Marai-Windows-x64.zip
+          if-no-files-found: error
+  play:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Marai-Windows-x64
+      - name: Run packaged player and enter training
+        shell: pwsh
+        run: |
+          Expand-Archive Marai-Windows-x64.zip -DestinationPath player
+          $exe = Get-ChildItem player -Filter *.exe | Where-Object { Test-Path ("player/"+$_.BaseName+"_Data") } | Select-Object -First 1
+          if (!$exe) { throw "Player executable missing" }
+          $process = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -ArgumentList '-batchmode -nographics -marai-smoke -logFile smoke.log' -PassThru
+          if (!$process.WaitForExit(150000)) { $process.Kill(); throw "Player startup timed out" }
+          $log = Get-Content player/smoke.log -Raw
+          if ($process.ExitCode -ne 0 -or !$log.Contains("MARAI_WINDOWS_PASS") -or $log -match '(?m)^\w*Exception:') {
+              Get-Content player/smoke.log -Tail 75
+              throw "Windows smoke failed"
+          }
+          Select-String MARAI_WINDOWS_PASS player/smoke.log
