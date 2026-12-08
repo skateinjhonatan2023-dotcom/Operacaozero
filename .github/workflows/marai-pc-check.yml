@@ -1,0 +1,32 @@
+name: Check Marai Windows builder
+on:
+  push:
+    branches: [automation/unity-api-check]
+    paths: ['.github/workflows/marai-pc-check.yml']
+permissions: {}
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check project platforms and included usage
+        env:
+          UNITY_BUILD_API_KEY: ${{ secrets.UNITY_BUILD_API_KEY }}
+        shell: python
+        run: |
+          import os, json, urllib.request, urllib.error
+          base="https://build-api.cloud.unity3d.com/api/v1/orgs/4674291933911"
+          project=base+"/projects/5240018a-e89a-427b-a7f1-f87352632e31"
+          def get(url):
+              req=urllib.request.Request(url,headers={"Authorization":"Basic "+os.environ["UNITY_BUILD_API_KEY"].strip()})
+              with urllib.request.urlopen(req,timeout=30) as r:return json.load(r)
+          plan=get(base+"/billingplan")
+          print("Plan:",str((plan.get("billing") or {}).get("label") or plan.get("billingPlan")))
+          for t in get(project+"/buildtargets"):
+              print(t.get("buildtargetid"),t.get("platform"))
+              if t.get("platform")=="android":
+                  row=get(project+"/buildtargets/"+t["buildtargetid"])
+                  conf=row["settings"]
+                  for k in ("unityVersion","machineTypeLabel","operatingSystemSelected","operatingSystemVersion","autoDetectUnityVersion"):
+                      print(k,conf.get(k))
+                  print("SCM fields",sorted(conf.get("scm",{})))
