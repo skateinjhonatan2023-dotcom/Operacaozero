@@ -77,7 +77,7 @@ def configure():
     if not pc:
         android=unity(TARGETS+"/operacao-zero-v0-6-android")["settings"]
         cfg={k:android[k] for k in ("operatingSystemVersion","operatingSystemSelected","unityVersion")}
-        cfg.update(machineTypeLabel=MACHINE,autoBuild=False,autoBuildLatest=False,
+        cfg.update(machineTypeLabel=MACHINE,autoBuild=False,
                    autoDetectUnityVersion=False,fallbackPatchVersion=False,
                    scm={**android["scm"],"branch":BRANCH},executablename="SuperHeroRoyaleMarai",
                    advanced={"unity":{"preExportMethod":"OZBuild.PrepareWindows"}})
