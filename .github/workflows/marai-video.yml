@@ -1,0 +1,50 @@
+name: Capture Marai Windows gameplay
+on:
+  push:
+    branches: [automation/unity-api-check]
+    paths: ['.github/workflows/marai-video.yml', '.github/preview/MaraiPreview.cs']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: windows-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Load recorder into a temporary copy of the released player
+        shell: pwsh
+        run: |
+          curl.exe -fLsS -o marai.zip 'https://github.com/skateinjhonatan2023-dotcom/Operacaozero/releases/download/marai-windows-0.10-teste1/Marai-Windows-x64.zip'
+          if ((Get-FileHash marai.zip).Hash -ne '0546baba52cf3808bfeb4e186a514929a388601a2ccff63fe088adb045822d9b') {throw 'Unexpected player ZIP'}
+          Expand-Archive marai.zip player
+          $data = Get-Item player/SuperHeroRoyaleMarai_Data
+          $managed = "$data/Managed"
+          $csc = Get-ChildItem "$env:ProgramFiles/dotnet/sdk/*/Roslyn/bincore/csc.dll" | Select-Object -Last 1
+          $refs = @('mscorlib','netstandard','System','Assembly-CSharp','UnityEngine.CoreModule','UnityEngine.ImageConversionModule','UnityEngine.PhysicsModule') | ForEach-Object {"/r:$managed/$_.dll"}
+          & dotnet $csc.FullName /nologo /target:library /nostdlib+ "/out:$managed/MaraiPreview.dll" @refs .github/preview/MaraiPreview.cs
+          if($LASTEXITCODE -ne 0){throw 'Recorder compilation failed'}
+          $asm = Get-Content "$data/ScriptingAssemblies.json" -Raw | ConvertFrom-Json
+          $asm.names += 'MaraiPreview.dll'
+          $asm.types += 16
+          $asm | ConvertTo-Json -Depth 6 -Compress | Set-Content "$data/ScriptingAssemblies.json" -Encoding utf8NoBOM
+          $init = Get-Content "$data/RuntimeInitializeOnLoads.json" -Raw | ConvertFrom-Json
+          $init.root += [pscustomobject]@{assemblyName='MaraiPreview';nameSpace='';className='MaraiPreview';methodName='Install';loadTypes=0;isUnityClass=$false}
+          $init | ConvertTo-Json -Depth 6 -Compress | Set-Content "$data/RuntimeInitializeOnLoads.json" -Encoding utf8NoBOM
+      - name: Record lobby, walk, jump, hero power and map using the game renderer
+        shell: pwsh
+        run: |
+          $env:MARAI_PREVIEW_DIR = (New-Item frames -ItemType Directory).FullName
+          $p = Start-Process (Resolve-Path player/SuperHeroRoyaleMarai.exe) -WorkingDirectory (Resolve-Path player) -ArgumentList '-screen-fullscreen 0 -screen-width 960 -screen-height 540 -force-d3d11 -force-driver-type-warp -marai-preview -logFile preview.log' -PassThru
+          $ok = $p.WaitForExit(300000)
+          if(!$ok){$p.Kill()}
+          if(Test-Path player/preview.log){Get-Content player/preview.log -Tail 60}
+          $n = @(Get-ChildItem frames -Filter '*.jpg').Count
+          if(!$ok -or $p.ExitCode -ne 0 -or $n -ne 360){throw "Capture incomplete: $n frames"}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Marai-gameplay-frames
+          path: frames/*.jpg
+          if-no-files-found: error
+          retention-days: 5
