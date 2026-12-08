@@ -1,0 +1,38 @@
+name: Deliver Marai Windows test
+on:
+  push:
+    branches: [automation/unity-api-check]
+    paths: ['.github/workflows/marai-windows-release.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: 48060795224
+      TESTED_REVISION: d672e7fc5bf20df3250ef9d952a4ac77057b2011
+    steps:
+      - name: Require successful Windows player test
+        run: |
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --jq '.jobs[] | select(.name=="play") | .conclusion' | grep -Fx success
+      - uses: actions/download-artifact@v4
+        with:
+          name: Marai-Windows-x64
+          run-id: 48060795224
+          github-token: ${{ github.token }}
+      - name: Confirm ZIP and publish prerelease
+        run: |
+          unzip -tq Marai-Windows-x64.zip
+          sha256sum Marai-Windows-x64.zip
+          cat > notes.md <<'NOTES'
+          Primeira edição de teste do **Super Hero Royale: Marai para Windows 64 bits**. Baixe o ZIP, extraia a pasta inteira e abra o executável ao lado de UnityPlayer.dll.
+
+          O mouse gira a câmera. O botão esquerdo dispara e o direito mira. WASD anda, Q/X acionam os poderes e Esc abre os ajustes. No lobby, escolha Heróis e Treinamento para começar.
+
+          Esta edição conta com partidas locais com bots. O executável passou pelo teste automatizado de inicialização e treinamento no Windows.
+          NOTES
+          gh release create marai-windows-0.10-teste1 Marai-Windows-x64.zip --repo "$GH_REPO" --target "$TESTED_REVISION" --title 'Super Hero Royale: Marai — Windows x64 (teste 1)' --notes-file notes.md --prerelease --latest=false
